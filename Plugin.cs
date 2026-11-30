@@ -20,6 +20,7 @@ public sealed class Config : IPluginConfiguration
     public int Version { get; set; } = 1;
     public OutLang Lang = OutLang.F;
     public float X = -1, Y = -1;   // position de repli (quand ChatTwo est introuvable)
+    public bool Read = true;       // lecture : traduire en local ce que les autres écrivent dans une autre langue
 }
 
 public sealed class Plugin : IDalamudPlugin
@@ -50,9 +51,10 @@ public sealed class Plugin : IDalamudPlugin
     private volatile bool disposed;               // plugin déchargé pendant une traduction : renvoi direct, sans le hook
     private Task last = Task.CompletedTask;        // garde l'ordre d'envoi des messages traduits
     private bool dragging;
+    private readonly Reader reader;
 
     public unsafe Plugin(IDalamudPluginInterface pluginInterface, ICommandManager commandManager, IFramework framework,
-        IGameInteropProvider interop, IPluginLog log, IToastGui toastGui, IChatGui chatGui)
+        IGameInteropProvider interop, IPluginLog log, IToastGui toastGui, IChatGui chatGui, IObjectTable objects)
     {
         pi = pluginInterface; commands = commandManager; this.framework = framework; this.log = log; toast = toastGui; chat = chatGui;
         Loc.Lang = pi.UiLanguage;
@@ -64,13 +66,15 @@ public sealed class Plugin : IDalamudPlugin
         hook = interop.HookFromAddress<ProcessChatBoxEntryDelegate>((nint)UIModule.MemberFunctionPointers.ProcessChatBoxEntry, Detour);
         hook.Enable();
 
-        commands.AddHandler(Cmd, new CommandInfo(OnCommand) { HelpMessage = "/sayalangue [j|e|d|f|off]" });
+        reader = new Reader(chat, framework, log, Http, () => cfg.Read, () => objects.LocalPlayer?.Name.TextValue);
+        commands.AddHandler(Cmd, new CommandInfo(OnCommand) { HelpMessage = "/sayalangue [j|e|d|f|off] · /sayalangue lecture on|off" });
         pi.UiBuilder.Draw += Draw;
     }
 
     public void Dispose()
     {
         disposed = true;
+        reader.Dispose();
         pi.UiBuilder.Draw -= Draw;
         commands.RemoveHandler(Cmd);
         pi.LanguageChanged -= OnLang;
@@ -166,6 +170,13 @@ public sealed class Plugin : IDalamudPlugin
     private void OnCommand(string command, string args)
     {
         var a = args.Trim().ToLowerInvariant();
+        if (a.StartsWith("lecture"))
+        {
+            cfg.Read = !a.EndsWith("off");
+            pi.SavePluginConfig(cfg);
+            chat.Print(Loc.T(cfg.Read ? "SayaLangue : lecture activée" : "SayaLangue : lecture coupée"));
+            return;
+        }
         OutLang? l = a switch
         {
             "j" or "ja" or "jp" => OutLang.J,

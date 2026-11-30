@@ -16,6 +16,8 @@ internal static class Loc
             "translation failed: message not sent",
             "翻訳できなかったため、メッセージは送信されていません",
             "Übersetzung fehlgeschlagen: Nachricht nicht gesendet"),
+        ["SayaLangue : lecture activée"] = ("SayaLangue: reading on", "SayaLangue：受信翻訳オン", "SayaLangue: Lesen an"),
+        ["SayaLangue : lecture coupée"] = ("SayaLangue: reading off", "SayaLangue：受信翻訳オフ", "SayaLangue: Lesen aus"),
         ["Non envoyé : {0}"] = ("Not sent: {0}", "未送信：{0}", "Nicht gesendet: {0}"),
         ["SayaLangue : langue de sortie = {0}"] = ("SayaLangue: output language = {0}", "SayaLangue：出力言語 = {0}", "SayaLangue: Ausgabesprache = {0}"),
         ["SayaLangue : traduit ce que tu envoies."] = ("SayaLangue: translates what you send.", "SayaLangue：送信するメッセージを自動翻訳します。", "SayaLangue: übersetzt, was du sendest."),

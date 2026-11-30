@@ -64,6 +64,45 @@ public static class Core
         catch (JsonException) { return null; }
     }
 
+    // ---------- Lecture (messages reçus) ----------
+
+    public static string BuildUrlTo(string target, string text) =>
+        "https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl=" + target + "&dt=t&q=" + Uri.EscapeDataString(text);
+
+    // Langue détectée par Google : élément [2] de la réponse (« en », « de », « ja »…), ou null.
+    public static string? ParseGoogleSource(string json)
+    {
+        try
+        {
+            using var doc = JsonDocument.Parse(json);
+            var root = doc.RootElement;
+            return root.ValueKind == JsonValueKind.Array && root.GetArrayLength() > 2 && root[2].ValueKind == JsonValueKind.String
+                ? root[2].GetString() : null;
+        }
+        catch (JsonException) { return null; }
+    }
+
+    private static readonly HashSet<string> Short = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "gg", "ggs", "ggwp", "gl", "glhf", "hf", "ty", "tyvm", "tyfp", "thx", "thanks", "ok", "okay", "kk", "k", "np", "o/", "\\o", "o7",
+        "lol", "lmao", "xd", "omg", "wtf", "afk", "brb", "bio", "gn", "gm", "hi", "hey", "yo", "yes", "no", "yep", "nope", "ah", "oh",
+        "uwu", "owo", "rip", "ez", "nice", "wp", "ty all", "ty all!", "tyfp!", "gg!", "ty!", "thx!",
+    };
+
+    // Vaut la peine d'être traduit : au moins 4 lettres, pas un mot de jeu courant (gg, ty, o/...).
+    public static bool WorthReading(string text)
+    {
+        var t = text.Trim();
+        if (t.Length == 0 || Short.Contains(t)) return false;
+        var letters = 0;
+        foreach (var r in t.EnumerateRunes())
+            if (Rune.IsLetter(r)) letters++;
+        return letters >= 4;
+    }
+
+    // Étiquette de langue d'origine : « en » -> « EN », « zh-CN » -> « ZH ».
+    public static string Tag(string? src) => string.IsNullOrEmpty(src) ? "??" : src.Split('-')[0].ToUpperInvariant();
+
     // Tronque à maxBytes octets UTF-8 sans couper un caractère (ni une paire de substitution).
     public static string Truncate(string s, int maxBytes)
     {

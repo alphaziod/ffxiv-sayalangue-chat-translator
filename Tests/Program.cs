@@ -63,5 +63,18 @@ Eq(Core.SimplePrefixOrNull("/t Nom"), null, "canal tell -> null");
 Eq(Core.SimplePrefixOrNull(""), null, "canal vide -> null");
 Eq(Core.SimplePrefixOrNull("say"), null, "canal inconnu -> null");
 
+// Lecture
+Eq(Core.WorthReading("gg"), false, "lecture : gg ignoré");
+Eq(Core.WorthReading("TY!"), false, "lecture : TY! ignoré");
+Eq(Core.WorthReading("o/"), false, "lecture : o/ ignoré");
+Eq(Core.WorthReading("Thanks for the run"), true, "lecture : phrase traduite");
+Eq(Core.WorthReading("ありがとう"), true, "lecture : japonais traduit");
+Eq(Core.WorthReading(":) :D"), false, "lecture : smileys ignorés");
+Eq(Core.ParseGoogleSource("[[[\"Merci\",\"Thanks\",null,null,10]],null,\"en\",null]"), "en", "source en");
+Eq(Core.ParseGoogleSource("[[[\"x\",\"y\"]]]"), null, "source absente -> null");
+Eq(Core.ParseGoogleSource("pas du json"), null, "source json cassé -> null");
+Eq(Core.Tag("zh-CN"), "ZH", "étiquette zh-CN");
+Eq(Core.Tag(null), "??", "étiquette inconnue");
+
 Console.WriteLine(fail == 0 ? "TOUS LES TESTS PASS" : $"{fail} ECHEC(S)");
 return fail == 0 ? 0 : 1;
