@@ -12,10 +12,11 @@ internal static class Loc
         ["Allemand"] = ("German", "ドイツ語", "Deutsch"),
         ["Français, pas de traduction"] = ("French, no translation", "フランス語（翻訳なし）", "Französisch, keine Übersetzung"),
         ["Maintiens Ctrl et glisse pour déplacer"] = ("Hold Ctrl and drag to move", "Ctrlを押したままドラッグで移動", "Strg halten und ziehen zum Verschieben"),
-        ["traduction impossible, message envoyé en français"] = (
-            "translation failed, message sent in French",
-            "翻訳できなかったため、フランス語のまま送信しました",
-            "Übersetzung fehlgeschlagen, Nachricht auf Französisch gesendet"),
+        ["traduction impossible : message non envoyé"] = (
+            "translation failed: message not sent",
+            "翻訳できなかったため、メッセージは送信されていません",
+            "Übersetzung fehlgeschlagen: Nachricht nicht gesendet"),
+        ["Non envoyé : {0}"] = ("Not sent: {0}", "未送信：{0}", "Nicht gesendet: {0}"),
         ["SayaLangue : langue de sortie = {0}"] = ("SayaLangue: output language = {0}", "SayaLangue：出力言語 = {0}", "SayaLangue: Ausgabesprache = {0}"),
         ["SayaLangue : traduit ce que tu envoies."] = ("SayaLangue: translates what you send.", "SayaLangue：送信するメッセージを自動翻訳します。", "SayaLangue: übersetzt, was du sendest."),
         ["/sayalangue j : japonais"] = ("/sayalangue j : Japanese", "/sayalangue j : 日本語", "/sayalangue j : Japanisch"),

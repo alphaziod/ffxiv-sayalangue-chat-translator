@@ -5,7 +5,7 @@ Plugin Dalamud (API 15) : traduit automatiquement les messages que tu **envoies*
 - **F** = français = aucune traduction (défaut). **J** japonais, **E** anglais, **D** allemand.
 - Message sans « / » ou avec un préfixe de canal simple (`/s /p /a /fc /sh /y /l1-8 /cwl1-8` et leurs formes longues) : seul le texte est traduit, le canal est conservé.
 - Toute autre commande (`/t /tell /r /tl`, emotes, macros...) passe intacte.
-- Échec ou délai (4 s) : le message original part quand même et un toast prévient. Rien n'est perdu.
+- Échec ou délai (4 s) : le message NE PART PAS. Un toast prévient et le texte est réaffiché en local dans le chat (visible par toi seul) pour le recopier.
 - Commande : `/sayalangue [j|e|d|f|off]` ; sans argument, affiche l'aide.
 - Le journal contient une ligne par message (canal, langue, longueur, succès), jamais le texte.
 

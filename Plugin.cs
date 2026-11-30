@@ -127,13 +127,19 @@ public sealed class Plugin : IDalamudPlugin
             catch { tr = null; }
 
             var ok = tr != null;
-            var outText = ok ? Core.Compose(prefix, tr!) : original;
+            var outText = ok ? Core.Compose(prefix, tr!) : "";
             log.Information("SayaLangue : canal={0} langue={1} longueur={2} succes={3}",
                 prefix.Length > 0 ? prefix : "courant(" + channel + ")", Core.LangCode(lang), body.Length, ok);
             await framework.RunOnFrameworkThread(() =>
             {
-                Resend(outText);
-                if (!ok) toast.ShowError(Loc.T("traduction impossible, message envoyé en français"));
+                // Traduction ratée : le message NE PART PAS (rien de non voulu ne doit sortir). Il est seulement
+                // réaffiché ici, en local (jamais envoyé au serveur), pour pouvoir le recopier.
+                if (ok) Resend(outText);
+                else
+                {
+                    toast.ShowError(Loc.T("traduction impossible : message non envoyé"));
+                    chat.PrintError(Loc.F("Non envoyé : {0}", original));
+                }
             }).ConfigureAwait(false);
         });
 
