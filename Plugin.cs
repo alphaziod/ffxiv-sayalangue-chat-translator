@@ -47,6 +47,7 @@ public sealed class Plugin : IDalamudPlugin
     private readonly Config cfg;
     private readonly Hook<ProcessChatBoxEntryDelegate> hook;
     private bool resending;                       // drapeau anti-boucle (thread du jeu uniquement)
+    private volatile bool disposed;               // plugin déchargé pendant une traduction : renvoi direct, sans le hook
     private Task last = Task.CompletedTask;        // garde l'ordre d'envoi des messages traduits
     private bool dragging;
 
@@ -69,6 +70,7 @@ public sealed class Plugin : IDalamudPlugin
 
     public void Dispose()
     {
+        disposed = true;
         pi.UiBuilder.Draw -= Draw;
         commands.RemoveHandler(Cmd);
         pi.LanguageChanged -= OnLang;
@@ -143,7 +145,11 @@ public sealed class Plugin : IDalamudPlugin
             var ui = UIModule.Instance();
             var str = Utf8String.FromString(text);
             resending = true;
-            try { hook.Original(ui, str, 0, 0); }
+            try
+            {
+                if (disposed) ui->ProcessChatBoxEntry(str);   // hook déjà retiré : la fonction du jeu, sans détour
+                else hook.Original(ui, str, 0, 0);
+            }
             finally { resending = false; str->Dtor(true); }
         }
         catch (Exception e) { log.Error(e, "SayaLangue : échec du renvoi"); }
