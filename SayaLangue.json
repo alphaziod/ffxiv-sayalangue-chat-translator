@@ -1,12 +1,17 @@
 {
-  "Author": "Saya",
+  "Author": "saya",
   "Name": "SayaLangue",
   "InternalName": "SayaLangue",
   "AssemblyVersion": "1.0.0.0",
   "DalamudApiLevel": 15,
   "ApplicableVersion": "any",
   "LoadPriority": 0,
-  "Punchline": "Traduit automatiquement ce que tu envoies : 4 boutons J / E / D / F.",
-  "Description": "Quatre boutons J / E / D / F collés à la fenêtre de ChatTwo. Choisis la langue de sortie : tes messages sont traduits avant l'envoi, dans le bon canal. F = pas de traduction. Commande /sayalangue.",
-  "Tags": ["chat", "translation"]
+  "Punchline": "Chat translation both ways: J / E / D / F buttons in ChatTwo for what you send, a local line for what you read.",
+  "Description": "Four J / E / D / F buttons inside the ChatTwo window pick the language of what you send: your messages are translated before they leave, in the right channel (F = French, no translation). Messages other players write in another language get a local line below them with the translation and the original language, e.g. ↳ [EN]. If a translation fails, nothing is sent. Commands, tells and emotes are never touched. Interface in English, French, German and Japanese. Type /sayalangue.",
+  "RepoUrl": "https://github.com/alphaziod/sayalangue",
+  "Tags": [
+    "chat",
+    "translation",
+    "ChatTwo"
+  ]
 }

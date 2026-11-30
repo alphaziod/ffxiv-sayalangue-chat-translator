@@ -1,26 +1,40 @@
 # SayaLangue
 
-Plugin Dalamud (API 15) : traduit automatiquement les messages que tu **envoies**, dans la langue choisie par quatre boutons **J / E / D / F** collés au-dessus de la fenêtre de ChatTwo.
+**English** · [Français](README.fr.md)
 
-- **F** = français = aucune traduction (défaut). **J** japonais, **E** anglais, **D** allemand.
-- Message sans « / » ou avec un préfixe de canal simple (`/s /p /a /fc /sh /y /l1-8 /cwl1-8` et leurs formes longues) : seul le texte est traduit, le canal est conservé.
-- Toute autre commande (`/t /tell /r /tl`, emotes, macros...) passe intacte.
-- Échec ou délai (4 s) : le message NE PART PAS. Un toast prévient et le texte est réaffiché en local dans le chat (visible par toi seul) pour le recopier.
-- Lecture : quand un autre joueur écrit dans une autre langue (dire, crier, hurler, chuchotement reçu, groupe, alliance), une ligne locale « ↳ [EN] traduction » s ajoute sous son message. Mots courts (gg, ty, o/…) ignorés. `/sayalangue lecture off` pour couper.
-- Commande : `/sayalangue [j|e|d|f|off]` ; sans argument, affiche l'aide.
-- Le journal contient une ligne par message (canal, langue, longueur, succès), jamais le texte.
+Dalamud plugin (API 15) that translates FFXIV chat both ways, built for [ChatTwo](https://github.com/Infiziert90/ChatTwo).
 
-Placement : les boutons se calent sur la fenêtre `ChatTwo###chat2`. Si elle est introuvable, ils sont libres : Ctrl + glisser pour les déplacer (position sauvegardée).
+## What you send
+Four **J / E / D / F** buttons, in the top-right corner of the ChatTwo window, pick the language your messages go out in.
 
-## Limites connues
+- **F** = no translation (default). **J** Japanese, **E** English, **D** German.
+- A message without "/", or with a simple channel prefix (`/s /p /a /fc /sh /y /l1-8 /cwl1-8` and their long forms), is translated before it is sent; the channel is kept.
+- Other commands (`/t /tell /r`, emotes, macros…) go through untouched.
+- **If the translation fails (or takes over 4 s), the message is not sent.** A toast tells you, and the text is printed locally in the chat so you can copy it.
 
-- Utilise l'endpoint Google gratuit non officiel : peut être limité ou cesser de répondre ; texte envoyé à Google.
-- Les messages contenant auto-traduction, objets liés ou autres payloads spéciaux ne sont pas traduits (envoyés tels quels).
-- Messages traduits envoyés dans l'ordre, mais une commande intacte tapée juste après peut partir avant.
-- Seuls les messages passant par `UIModule.ProcessChatBoxEntry` sont interceptés (chat du jeu et ChatTwo). Les `/t` via les fonctions de tell de ChatTwo ne sont jamais traduits.
-- Texte tronqué à 500 octets UTF-8 si la traduction est trop longue.
+## What you read
+When another player writes in another language (say, shout, yell, incoming tell, party, alliance), a **local** line is added below their message:
 
-## Compiler / tester
+```
+(Player) Merci pour le donjon !
+↳ [FR] Thanks for the dungeon!
+```
 
-    dotnet build SayaLangue.csproj -c Release -p:DalamudPath=$HOME/.xlcore/dalamud/Hooks/15.0.4.1
+Messages already in your language, your own, and short words (gg, ty, o/…) are skipped. Only you see that line.
+
+## Commands
+- `/sayalangue j|e|d|f`: output language (`off` = `f`).
+- `/sayalangue lecture on|off`: translation of received messages.
+- `/sayalangue`: help.
+
+Interface in English, French, German and Japanese. The log holds one line per message (channel, language, length, success), never the text.
+
+## Known limits
+- Translation uses Google Translate's public endpoint: the text of translated messages is sent to it, and it may slow down or refuse.
+- Messages with the game's auto-translate phrases or item links are not translated.
+- Text is cut at 500 bytes if the translation is too long.
+- Without ChatTwo the buttons float: hold Ctrl and drag to move them.
+
+## Build / test
+    dotnet build SayaLangue.csproj -c Release -p:DalamudPath="$HOME/dalamud"
     dotnet run --project Tests
