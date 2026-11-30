@@ -214,7 +214,8 @@ public sealed class Plugin : IDalamudPlugin
 
         Vector2 origin;
         var fallback = !TryChatTwoRect(out var cp, out var cs);
-        if (!fallback) origin = new Vector2(cp.X + cs.X - total.X, cp.Y - total.Y - 3f * scale);
+        // Dans le cadre de ChatTwo, coin haut-droit, avec une petite marge.
+        if (!fallback) origin = new Vector2(cp.X + cs.X - total.X - 8f * scale, cp.Y + 6f * scale);
         else
         {
             if (cfg.X < 0) { cfg.X = 24 * scale; cfg.Y = io.DisplaySize.Y - 360 * scale; }
@@ -230,6 +231,8 @@ public sealed class Plugin : IDalamudPlugin
         ImGui.PushStyleVar(ImGuiStyleVar.WindowBorderSize, 0f);
         var open = ImGui.Begin("##SayaLangue", flags);
         ImGui.PopStyleVar(2);
+        // Toujours dessiné par-dessus ChatTwo (sans lui voler le focus clavier).
+        if (open && !fallback) ImGuiP.BringWindowToDisplayFront(ImGuiP.GetCurrentWindow());
         if (open)
         {
             var dl = ImGui.GetWindowDrawList();
