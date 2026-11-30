@@ -13,14 +13,13 @@ Four **J / E / D / F** buttons, in the top-right corner of the ChatTwo window, p
 - **If the translation fails (or takes over 4 s), the message is not sent.** A toast tells you, and the text is printed locally in the chat so you can copy it.
 
 ## What you read
-When another player writes in another language (say, shout, yell, incoming tell, party, alliance), a **local** line is added below their message:
+When another player writes in another language (say, shout, yell, incoming tell, party, alliance), the message is shown **once, already translated** into your client language, with its original language:
 
 ```
-(Player) Merci pour le donjon !
-↳ [FR] Thanks for the dungeon!
+(Player) [FR] Thanks for the dungeon!
 ```
 
-Messages already in your language, your own, and short words (gg, ty, o/…) are skipped. Only you see that line.
+The J / E / D / F buttons only choose the language of what **you** send; what you read is detected automatically. Messages already in your language, your own, short words (gg, ty, o/…) and messages with item links or auto-translate phrases are shown as they are. If a translation fails, the original message is shown. The translation is local: only you see it.
 
 ## Commands
 - `/sayalangue j|e|d|f`: output language (`off` = `f`).

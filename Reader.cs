@@ -2,13 +2,16 @@ using System.Net.Http;
 using Dalamud.Game.Chat;
 using Dalamud.Game.Text;
 using Dalamud.Game.Text.SeStringHandling;
+using Dalamud.Game.Text.SeStringHandling.Payloads;
 using Dalamud.Plugin.Services;
 
 namespace SayaLangue;
 
 /// <summary>
-/// Lecture : quand un autre joueur écrit dans une autre langue, ajoute juste en dessous, dans le chat (donc dans ChatTwo),
-/// une ligne LOCALE « ↳ [EN] traduction ». Rien n'est envoyé au serveur ; personne d'autre ne la voit.
+/// Lecture : un message d'un autre joueur, susceptible d'être dans une autre langue, est retenu (le jeu ne l'affiche pas),
+/// traduit, puis réaffiché UNE seule fois, en local : « [EN] traduction », avec le même canal et le même nom cliquable.
+/// S'il est déjà dans ta langue, ou si la traduction échoue, il est réaffiché tel quel. L'ordre d'arrivée est conservé.
+/// Rien n'est envoyé au serveur ; personne d'autre ne voit la traduction.
 /// </summary>
 internal sealed class Reader : IDisposable
 {
@@ -26,74 +29,100 @@ internal sealed class Reader : IDisposable
     private readonly Func<bool> enabled;
     private readonly Func<string?> selfName;
     private readonly Dictionary<string, (string Text, string? Src)> cache = new();
-    private readonly SemaphoreSlim gate = new(2);   // 2 requêtes à la fois au plus
+    private readonly SemaphoreSlim gate = new(3);       // 3 requêtes à la fois au plus
+    private Task last = Task.CompletedTask;              // réaffichage dans l'ordre d'arrivée
+    private readonly object order = new();
+    private volatile bool disposed;
 
     public Reader(IChatGui chat, IFramework framework, IPluginLog log, HttpClient http, Func<bool> enabled, Func<string?> selfName)
     {
         this.chat = chat; this.framework = framework; this.log = log; this.http = http; this.enabled = enabled; this.selfName = selfName;
-        chat.ChatMessageUnhandled += OnMessage;
+        chat.ChatMessage += OnMessage;
     }
 
-    public void Dispose() => chat.ChatMessageUnhandled -= OnMessage;
+    public void Dispose()
+    {
+        disposed = true;
+        chat.ChatMessage -= OnMessage;
+    }
 
-    private void OnMessage(IChatMessage message)
+    private void OnMessage(IHandleableChatMessage message)
     {
         try
         {
-            if (!enabled()) return;
+            if (!enabled() || message.IsHandled) return;
             var type = (XivChatType)message.LogKind;
             if (!Channels.Contains(type)) return;
-            var sender = message.Sender.TextValue;
+            var sender = message.Sender;
             var me = selfName();
-            if (me != null && sender.Contains(me, StringComparison.Ordinal)) return;   // tes propres messages
-            var text = message.Message.TextValue.Trim();
+            if (me != null && sender.TextValue.Contains(me, StringComparison.Ordinal)) return;   // tes propres messages
+            var body = message.Message;
+            // Liens d'objets, auto-traduction du jeu, icônes… : on n'y touche pas (on les perdrait en traduisant).
+            if (body.Payloads.Any(p => p is not TextPayload)) return;
+            var text = body.TextValue.Trim();
             if (!Core.WorthReading(text)) return;
-            _ = Translate(type, text);
+
+            // Copies indépendantes : l'objet du message n'est plus valable après l'événement.
+            var senderCopy = SeString.Parse(sender.Encode());
+            var bodyCopy = SeString.Parse(body.Encode());
+            message.PreventOriginal();
+
+            var translation = Translate(text);
+            lock (order)
+                last = Show(last, translation, type, senderCopy, bodyCopy, text);
         }
         catch (Exception e) { log.Error(e, "SayaLangue : erreur lecture"); }
     }
 
-    private async Task Translate(XivChatType type, string text)
+    private async Task Show(Task previous, Task<(string Text, string? Src)?> translation, XivChatType type, SeString sender, SeString original, string text)
     {
-        var target = Loc.Lang is "en" or "de" or "ja" ? Loc.Lang : "fr";   // la langue de ton client
+        try { await previous.ConfigureAwait(false); } catch { /* déjà géré */ }
         (string Text, string? Src)? result = null;
-        lock (cache)
-            if (cache.TryGetValue(text, out var hit)) result = hit;
-        if (result == null)
-        {
-            await gate.WaitAsync().ConfigureAwait(false);
-            try
-            {
-                using var resp = await http.GetAsync(Core.BuildUrlTo(target, text)).ConfigureAwait(false);
-                if (!resp.IsSuccessStatusCode) return;
-                var json = await resp.Content.ReadAsStringAsync().ConfigureAwait(false);
-                var tr = Core.ParseGoogle(json);
-                if (tr == null) return;
-                result = (tr, Core.ParseGoogleSource(json));
-                lock (cache)
-                {
-                    if (cache.Count > 500) cache.Clear();
-                    cache[text] = result.Value;
-                }
-            }
-            catch { return; }   // lecture : un échec ne gêne rien, on n'affiche simplement pas de traduction
-            finally { gate.Release(); }
-        }
+        try { result = await translation.ConfigureAwait(false); } catch { result = null; }
 
-        var (translated, src) = result.Value;
-        if (src == null || src.StartsWith(target, StringComparison.OrdinalIgnoreCase)) return;   // déjà dans ta langue
-        if (string.Equals(translated, text, StringComparison.OrdinalIgnoreCase)) return;          // rien de traduit (noms, emotes…)
-        log.Information("SayaLangue : lecture canal={0} source={1} longueur={2}", type, src, text.Length);
-        await framework.RunOnFrameworkThread(() => chat.Print(new XivChatEntry
+        var target = Target();
+        SeString shown = original;   // par défaut : le message tel quel (déjà dans ta langue, ou traduction ratée)
+        if (result is { } r && r.Src != null && !r.Src.StartsWith(target, StringComparison.OrdinalIgnoreCase)
+            && !string.Equals(r.Text, text, StringComparison.OrdinalIgnoreCase))
         {
-            Type = type,
-            Name = SeString.Empty,
-            Message = new SeStringBuilder()
-                .AddUiForeground(3)                                        // gris discret
-                .AddText($"↳ [{Core.Tag(src)}] ")
-                .AddUiForegroundOff()
-                .AddText(translated)
-                .Build(),
-        })).ConfigureAwait(false);
+            shown = new SeStringBuilder()
+                .AddUiForeground(3).AddText($"[{Core.Tag(r.Src)}] ").AddUiForegroundOff()
+                .AddText(r.Text)
+                .Build();
+            log.Information("SayaLangue : lecture canal={0} source={1} longueur={2}", type, r.Src, text.Length);
+        }
+        // Même si le plugin vient d'être déchargé, on tente de réafficher : un message retenu ne doit pas disparaître.
+        try
+        {
+            await framework.RunOnFrameworkThread(() => chat.Print(new XivChatEntry { Type = type, Name = sender, Message = shown }))
+                .ConfigureAwait(false);
+        }
+        catch (Exception e) { if (!disposed) log.Error(e, "SayaLangue : réaffichage impossible"); }
+    }
+
+    private static string Target() => Loc.Lang is "en" or "de" or "ja" ? Loc.Lang : "fr";   // la langue de ton client
+
+    private async Task<(string Text, string? Src)?> Translate(string text)
+    {
+        lock (cache)
+            if (cache.TryGetValue(text, out var hit)) return hit;
+        await gate.WaitAsync().ConfigureAwait(false);
+        try
+        {
+            using var resp = await http.GetAsync(Core.BuildUrlTo(Target(), text)).ConfigureAwait(false);
+            if (!resp.IsSuccessStatusCode) return null;
+            var json = await resp.Content.ReadAsStringAsync().ConfigureAwait(false);
+            var tr = Core.ParseGoogle(json);
+            if (tr == null) return null;
+            var result = (tr, Core.ParseGoogleSource(json));
+            lock (cache)
+            {
+                if (cache.Count > 500) cache.Clear();
+                cache[text] = result;
+            }
+            return result;
+        }
+        catch { return null; }   // échec : le message sera réaffiché tel quel
+        finally { gate.Release(); }
     }
 }

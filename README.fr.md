@@ -13,14 +13,13 @@ Quatre boutons **J / E / D / F**, dans le coin haut-droit de la fenêtre de Chat
 - **Si la traduction échoue (ou dépasse 4 s), le message ne part pas.** Une alerte prévient et le texte est réaffiché en local dans le chat pour le recopier.
 
 ## Ce que tu lis
-Quand un autre joueur écrit dans une autre langue (dire, crier, hurler, chuchotement reçu, groupe, alliance), une ligne **locale** s'ajoute sous son message :
+Quand un autre joueur écrit dans une autre langue (dire, crier, hurler, chuchotement reçu, groupe, alliance), son message s'affiche **une seule fois, déjà traduit** dans la langue de ton client, avec sa langue d'origine :
 
 ```
-(Joueur) Thanks for the run!
-↳ [EN] Merci pour la course !
+(Joueur) [EN] Merci pour la course !
 ```
 
-Les messages déjà dans ta langue, les tiens et les mots courts (gg, ty, o/…) sont ignorés. Cette ligne n'est visible que par toi.
+Les boutons J / E / D / F ne choisissent que la langue de ce que **tu** envoies ; la langue de ce que tu lis est détectée automatiquement. Les messages déjà dans ta langue, les tiens, les mots courts (gg, ty, o/…) et ceux avec des liens d'objets ou de l'auto-traduction s'affichent tels quels. Si la traduction échoue, le message d'origine s'affiche. La traduction est locale : toi seul la vois.
 
 ## Commandes
 - `/sayalangue j|e|d|f` : langue de sortie (`off` = `f`).
