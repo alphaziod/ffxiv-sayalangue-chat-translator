@@ -207,15 +207,15 @@ public sealed class Plugin : IDalamudPlugin
     private void Draw()
     {
         var scale = ImGuiHelpers.GlobalScale;
-        var btn = 26f * scale;
-        var gap = 3f * scale;
+        var btn = 19f * scale;   // tient dans la bande des onglets de ChatTwo
+        var gap = 2f * scale;
         var total = new Vector2(btn * 4 + gap * 3, btn);
         var io = ImGui.GetIO();
 
         Vector2 origin;
         var fallback = !TryChatTwoRect(out var cp, out var cs);
         // Dans le cadre de ChatTwo, coin haut-droit, avec une petite marge.
-        if (!fallback) origin = new Vector2(cp.X + cs.X - total.X - 8f * scale, cp.Y + 6f * scale);
+        if (!fallback) origin = new Vector2(cp.X + cs.X - total.X - 6f * scale, cp.Y + 4f * scale);
         else
         {
             if (cfg.X < 0) { cfg.X = 24 * scale; cfg.Y = io.DisplaySize.Y - 360 * scale; }
@@ -250,14 +250,16 @@ public sealed class Plugin : IDalamudPlugin
                 var active = cfg.Lang == lang;
                 uint bg = active ? 0xFFAFB83F : (hov ? 0xFF3A3A3A : 0xFF262626);  // ABGR : turquoise #3FB8AF
                 uint border = active ? 0xFFFFFFFF : 0xFFAFB83F;
-                var rounding = 6f * scale;
+                var rounding = 4f * scale;
                 dl.AddRectFilled(p0, p1, bg, rounding);
-                dl.AddRect(p0, p1, border, rounding, ImDrawFlags.None, active ? 2.5f * scale : 1.5f * scale);
-                // « gras » : le texte est dessiné deux fois, décalé d'un pixel
-                var ts = ImGui.CalcTextSize(letter);
+                dl.AddRect(p0, p1, border, rounding, ImDrawFlags.None, active ? 2f * scale : 1.2f * scale);
+                // « gras » : le texte est dessiné deux fois, décalé d'un pixel ; police réduite à la taille du bouton
+                var font = ImGui.GetFont();
+                var fontSize = 13f * scale;
+                var ts = ImGui.CalcTextSize(letter) * (fontSize / ImGui.GetFontSize());
                 var tp = p0 + (new Vector2(btn) - ts) / 2;
-                dl.AddText(tp, 0xFFFFFFFF, letter);
-                dl.AddText(tp + new Vector2(1, 0), 0xFFFFFFFF, letter);
+                dl.AddText(font, fontSize, tp, 0xFFFFFFFF, letter);
+                dl.AddText(font, fontSize, tp + new Vector2(1, 0), 0xFFFFFFFF, letter);
                 if (hov)
                 {
                     ImGui.BeginTooltip();
