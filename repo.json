@@ -3,7 +3,7 @@
     "Author": "saya",
     "Name": "SayaLangue",
     "InternalName": "SayaLangue",
-    "AssemblyVersion": "1.1.0.0",
+    "AssemblyVersion": "1.1.1.0",
     "DalamudApiLevel": 15,
     "ApplicableVersion": "any",
     "LoadPriority": 0,

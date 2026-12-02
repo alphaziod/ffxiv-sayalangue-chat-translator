@@ -33,6 +33,10 @@ internal sealed class Reader : IDisposable
     private Task last = Task.CompletedTask;              // réaffichage dans l'ordre d'arrivée
     private readonly object order = new();
     private volatile bool disposed;
+    // Nos propres réaffichages repassent par ChatMessage (Dalamud lève l'événement pour chat.Print).
+    // Sans ce filtre, un message réaffiché tel quel (déjà en français, ou traduction ratée) était retenu de nouveau,
+    // re-réaffiché dans la même image, etc. : boucle sans fin dans ChatGui.UpdateQueue, jeu figé (gel du 2026-12-02).
+    private readonly Dictionary<string, int> echoes = new();
 
     public Reader(IChatGui chat, IFramework framework, IPluginLog log, HttpClient http, Func<bool> enabled, Func<string?> selfName)
     {
@@ -50,6 +54,7 @@ internal sealed class Reader : IDisposable
     {
         try
         {
+            if (TakeEcho(message.Message.TextValue)) return;   // c'est notre propre réaffichage : on le laisse passer
             if (!enabled() || message.IsHandled) return;
             var type = (XivChatType)message.LogKind;
             if (!Channels.Contains(type)) return;
@@ -94,10 +99,29 @@ internal sealed class Reader : IDisposable
         // Même si le plugin vient d'être déchargé, on tente de réafficher : un message retenu ne doit pas disparaître.
         try
         {
-            await framework.RunOnFrameworkThread(() => chat.Print(new XivChatEntry { Type = type, Name = sender, Message = shown }))
-                .ConfigureAwait(false);
+            await framework.RunOnFrameworkThread(() =>
+            {
+                AddEcho(shown.TextValue);
+                chat.Print(new XivChatEntry { Type = type, Name = sender, Message = shown });
+            }).ConfigureAwait(false);
         }
         catch (Exception e) { if (!disposed) log.Error(e, "SayaLangue : réaffichage impossible"); }
+    }
+
+    private void AddEcho(string text)
+    {
+        lock (echoes)
+            echoes[text] = echoes.GetValueOrDefault(text) + 1;
+    }
+
+    private bool TakeEcho(string text)
+    {
+        lock (echoes)
+        {
+            if (!echoes.TryGetValue(text, out var n)) return false;
+            if (n <= 1) echoes.Remove(text); else echoes[text] = n - 1;
+            return true;
+        }
     }
 
     private static string Target() => Loc.Lang is "en" or "de" or "ja" ? Loc.Lang : "fr";   // la langue de ton client
