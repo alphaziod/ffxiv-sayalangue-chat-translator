@@ -53,7 +53,7 @@ Interface en français, anglais, allemand et japonais. Le journal contient une l
 
 ## Compiler / tester
 
-Maintenance : lire d'abord [AGENTS.fr.md](AGENTS.fr.md) (architecture, règles, release).
+Maintenance : lire d'abord [AGENTS.md](AGENTS.md) (en anglais : architecture, règles, release).
 
     dotnet build SayaLangue.csproj -c Release -p:DalamudPath="$HOME/dalamud"
     dotnet run --project Tests
