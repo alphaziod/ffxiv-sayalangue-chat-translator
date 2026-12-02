@@ -4,6 +4,23 @@
 
 Plugin Dalamud (API 15) qui traduit le chat de FFXIV dans les deux sens, pensé pour [ChatTwo](https://github.com/Infiziert90/ChatTwo).
 
+## Prérequis
+
+| Quoi | Obligatoire ? | Pourquoi |
+|---|---|---|
+| [XIVLauncher](https://goatcorp.github.io/) avec [Dalamud](https://github.com/goatcorp/Dalamud) (API 15) | **Oui** | SayaLangue est un plugin Dalamud. |
+| [ChatTwo](https://github.com/Infiziert90/ChatTwo) (dépôt officiel Dalamud) | **Oui** | Les boutons J / E / D / F sont dans la fenêtre de ChatTwo, et les traductions reçues s'y affichent. |
+| Accès internet | **Oui** | Les traductions viennent du service public de Google Traduction. |
+
+## Installation
+
+1. Installe **ChatTwo** depuis `/xlplugins`.
+2. En jeu, ouvre `/xlsettings` → **Experimental** → **Custom Plugin Repositories** et ajoute :
+   ```
+   https://raw.githubusercontent.com/alphaziod/ffxiv-sayalangue-chat-translator/main/repo.json
+   ```
+3. Enregistre, puis installe **SayaLangue** depuis `/xlplugins`. Tape `/sayalangue` pour l'aide.
+
 ## Ce que tu envoies
 Quatre boutons **J / E / D / F**, dans le coin haut-droit de la fenêtre de ChatTwo, choisissent la langue de sortie.
 
@@ -35,5 +52,8 @@ Interface en français, anglais, allemand et japonais. Le journal contient une l
 - Sans ChatTwo, les boutons sont libres : Ctrl + glisser pour les déplacer.
 
 ## Compiler / tester
+
+Maintenance : lire d'abord [AGENTS.fr.md](AGENTS.fr.md) (architecture, règles, release).
+
     dotnet build SayaLangue.csproj -c Release -p:DalamudPath="$HOME/dalamud"
     dotnet run --project Tests
